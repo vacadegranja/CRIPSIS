@@ -3,8 +3,8 @@
 
 @font-face {
     font-family: 'cripsis';
-    src: url('cripsis-regular-webfont.woff2') format('woff2');
-    font-weight: normal;
+    src: url('CRIPSISVF.ttf') format('truetype');
+    font-weight: 100 900;
     font-style: normal;
 
 }
@@ -97,9 +97,16 @@ h1 {
   margin: 0;
   letter-spacing: 2px;
   text-align: center;
-  font-weight: normal;
+  font-weight: 900;
 
 }
+
+h2,
+h3 {
+  font-family: var(--font-family-head);
+  font-weight: 900;
+}
+
 header p {
   font-size: var(--font-size-h3);
   text-align: center;
