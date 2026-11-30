@@ -59,6 +59,7 @@ function showInView(elements: Element[]) {
     stagger: STAGGER.each,
     ease: STAGGER.ease,
     overwrite: true,
+    clearProps: CLEAR,
   });
 }
 

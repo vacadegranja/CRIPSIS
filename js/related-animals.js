@@ -41,9 +41,9 @@ function initializeRelatedAnimals() {
             }, 250);
           }
         } else {
+          card.classList.remove("is-leaving");
           if (card.hidden) {
             card.hidden = false;
-            card.classList.remove("is-leaving");
             card.classList.add("is-entering");
             requestAnimationFrame(() => {
               card.classList.add("is-visible");
