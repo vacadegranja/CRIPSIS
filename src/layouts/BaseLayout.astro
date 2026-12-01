@@ -37,7 +37,7 @@ const {
 } = Astro.props;
 
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
-const asset = (path: string) => `${base}${path.replace(/^\//, "")}`;
+const faviconAsset = `${base}img/c_logo.svg`;
 const animalStyle = animalColors && animalColors.length >= 3
   ? `--animal-color-a:${animalColors[0]};--animal-color-b:${animalColors[1]};--animal-color-c:${animalColors[2]};--page-background:linear-gradient(135deg,color-mix(in srgb,${animalColors[0]} 82%,${animalColors[1]} 18%),color-mix(in srgb,${animalColors[1]} 68%,${animalColors[2]} 32%),${animalColors[2]})`
   : undefined;
@@ -50,6 +50,11 @@ const defaultPalettes = [
 ];
 const shaderPalettes = patternPalettes ?? (patternColors ? [patternColors] : defaultPalettes);
 const [pageA, pageB, pageC] = shaderPalettes[0];
+const faviconColor = page === "element"
+  ? patternColors?.[0] ?? pageA
+  : page === "animal"
+    ? animalColors?.[0] ?? pageA
+    : "#ffffff";
 const rootStyle = `--page-a:${pageA};--page-b:${pageB};--page-c:${pageC}`;
 const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
   key,
@@ -67,6 +72,7 @@ const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
   data-shader-palettes={JSON.stringify(shaderPalettes)}
   data-shader-variant={patternVariant}
   data-shader-opacity={cam ? 0 : 1}
+  data-favicon-color={faviconColor}
   style={rootStyle}
 >
   <head>
@@ -74,7 +80,12 @@ const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#000000" />
-    <link rel="icon" type="image/svg+xml" href={asset("img/c_logo.svg")} />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href={faviconAsset}
+      data-favicon-template={faviconAsset}
+    />
     <title>{title}</title>
     <ClientRouter />
     <noscript>
@@ -167,6 +178,33 @@ const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
 </html>
 
 <script>
+  let faviconSvgTemplate: string | undefined;
+
+  async function updateFavicon() {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    const templateUrl = icon?.dataset.faviconTemplate;
+    if (!icon || !templateUrl) return;
+
+    if (!faviconSvgTemplate) {
+      const response = await fetch(templateUrl);
+      if (!response.ok) {
+        throw new Error(`No se pudo cargar el favicon: ${response.status}`);
+      }
+      faviconSvgTemplate = await response.text();
+    }
+
+    const color = document.documentElement.dataset.faviconColor ?? "#ffffff";
+    icon.href = `data:image/svg+xml,${encodeURIComponent(
+      faviconSvgTemplate.replace(/fill: #fff;/, `fill: ${color};`),
+    )}`;
+  }
+
+  function refreshFavicon() {
+    updateFavicon().catch((error) => {
+      console.error("No se pudo actualizar el color del favicon:", error);
+    });
+  }
+
   function initializeNavigation() {
     document.querySelectorAll<HTMLButtonElement>(".nav-menu-toggle").forEach((button) => {
       if (button.dataset.menuReady === "true") return;
@@ -238,5 +276,9 @@ const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
   }
 
   initializeNavigation();
-  document.addEventListener("astro:page-load", initializeNavigation);
+  refreshFavicon();
+  document.addEventListener("astro:page-load", () => {
+    initializeNavigation();
+    refreshFavicon();
+  });
 </script>
