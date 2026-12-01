@@ -36,7 +36,7 @@ export async function extractAnimalColors(cover) {
   }
 
   try {
-    const imagePath = path.resolve(process.cwd(), cover);
+    const imagePath = path.resolve(process.cwd(), "public", cover);
     const image = await readFile(imagePath);
     const isCaligo = imageName === "caligo_telamonius_memnon.jpg";
     const isSeaDragon = imageName === "phycodurus_eques.jpg";
