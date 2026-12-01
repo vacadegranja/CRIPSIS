@@ -8,10 +8,12 @@ const subjectPalettes = new Map([
   ["hymenopus_coronatus.jpg", ["#f5e9ef", "#e6c6d6", "#c99cb8"]],
   ["gastropacha_quercifolia.jpg", ["#d5b08a", "#a98259", "#ead1b1"]],
   ["vulpes_lagopus.jpg", ["#ececed", "#c4c6c8", "#7d8285"]],
+  ["orcinus_orca.jpg", ["#31566a", "#3e6172", "#486a72"]],
   ["nictibio_urutau.jpg", ["#9d8b72", "#615241", "#c2b49a"]],
   ["panthera_onca.jpg", ["#e5b97f", "#b77e45", "#664324"]],
   ["equus_quagga.jpg", ["#f1eee8", "#252321", "#a49d92"]],
   ["corvus_corax.jpg", ["#191c24", "#343b4c", "#596273"]],
+  ["vespula_vulgaris.jpg", ["#695117", "#75602b", "#6b613e"]],
 ]);
 
 function muteColor(hex, amount = 0.14) {
@@ -40,7 +42,6 @@ export async function extractAnimalColors(cover) {
     const image = await readFile(imagePath);
     const isCaligo = imageName === "caligo_telamonius_memnon.jpg";
     const isSeaDragon = imageName === "phycodurus_eques.jpg";
-    const isWasp = path.basename(cover) === "vespula_vulgaris.jpg";
     const seaDragonBlueRegion = { x: 0.5, y: 0.5, width: 0.45, height: 0.45 };
     const palette = await getPalette(image, {
       colorCount: 20,
@@ -108,28 +109,6 @@ export async function extractAnimalColors(cover) {
         return score(b) - score(a) || a.index - b.index;
       })
       .slice(0, 3);
-
-    if (isWasp) {
-      const yellow = candidates
-        .filter(
-          ({ color, hue, saturation, lightness }) =>
-            color.population >= maxPopulation * 0.02 &&
-            hue >= 45 &&
-            hue <= 70 &&
-            saturation >= 20 &&
-            lightness >= 45 &&
-            lightness <= 85,
-        )
-        .sort(
-          (a, b) =>
-            b.color.population - a.color.population ||
-            b.saturation - a.saturation,
-        )[0];
-
-      if (yellow && !colors.some(({ color }) => color.hex() === yellow.color.hex())) {
-        colors[colors.length - 1] = yellow;
-      }
-    }
 
     const extractedColors = colors.map(({ color }) =>
       isSeaDragon ? muteColor(color.hex()) : color.hex(),
