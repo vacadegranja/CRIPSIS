@@ -1,0 +1,49 @@
+{
+  "pattern": {
+    "speed": 1,
+    "intensity": 1.06,
+    "flowScale": 2.17,
+    "flowStrength": 0.17,
+    "fieldScale": 1.05,
+    "bandFrequency": 1,
+    "lineWidth": 0.3,
+    "lineSoftness": 0.159,
+    "haloStrength": 0,
+    "scrollFactor": 1
+  },
+  "pointer": {
+    "radius": 17,
+    "strength": 0.1,
+    "follow": 0.13,
+    "fade": 0.09
+  },
+  "formation": {
+    "auto": false,
+    "value": 0.733,
+    "scale": 0.86,
+    "ease": 3.2
+  },
+  "color": {
+    "cycleDuration": 2.4000000000000004,
+    "colorEase": 4,
+    "variantDuration": 1,
+    "override": true,
+    "colorA": "#ff0825",
+    "colorB": "#fcff8d",
+    "colorC": "#ffbe5d",
+    "variantOverride": -1
+  },
+  "transition": {
+    "coverDuration": 0.3,
+    "holdDuration": 0,
+    "uncoverDuration": 0.35,
+    "edge": 0.08,
+    "noiseScale": 2.6,
+    "direction": 0.45,
+    "glow": 0.9,
+    "lineContrast": 0.55
+  },
+  "render": {
+    "maxPixelRatio": 1.25
+  }
+}

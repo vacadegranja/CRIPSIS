@@ -8,6 +8,9 @@ uniform vec2 uPointer;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 uniform vec3 uColorC;
+uniform vec3 uCoverColorA;
+uniform vec3 uCoverColorB;
+uniform vec3 uCoverColorC;
 
 // Variante actual (A) y destino (B), mezcladas con uVariantMix.
 uniform float uVariantA;
@@ -127,6 +130,27 @@ vec2 variantPattern(float variant, vec2 p, vec2 fieldUv, vec2 flow, float t, flo
 void main() {
   float aspect = uResolution.x / max(uResolution.y, 1.0);
   vec2 screen = (vUv - 0.5) * vec2(aspect, 1.0);
+  float distanceFromTop = 1.0 - vUv.y;
+  float coverNoise = noise(screen * uCoverScale) * 0.7
+    + noise(screen * uCoverScale * 2.03 + 17.1) * 0.3;
+  float coverField = mix(coverNoise, distanceFromTop, uCoverDirection);
+  float threshold = mix(-uCoverEdge, 1.0 + uCoverEdge, uCover);
+  float coverMask = 1.0 - smoothstep(threshold - uCoverEdge, threshold + uCoverEdge, coverField);
+  float rim = (1.0 - smoothstep(0.0, uCoverEdge * 1.5, abs(coverField - threshold)))
+    * step(0.0001, uCover) * step(uCover, 0.9999);
+  vec3 coverColor = mix(uCoverColorA, uCoverColorB, smoothstep(0.2, 0.85, coverField));
+  coverColor = mix(coverColor, uCoverColorC, smoothstep(0.62, 0.94, coverField));
+  float coverBands = 1.0 - smoothstep(
+    uCoverEdge,
+    uCoverEdge + 0.1,
+    abs(fract(coverField * 12.0) - 0.5)
+  );
+  coverColor = mix(coverColor, uCoverColorC, coverBands * uCoverLines * 0.28);
+  if (coverMask >= 0.999) {
+    gl_FragColor = vec4(mix(coverColor, uCoverColorC, rim * uCoverGlow), 1.0);
+    return;
+  }
+
   // El patrón se desplaza con el scroll para acompañar al contenido.
   vec2 p = screen - vec2(0.0, uScroll);
   float t = uTime * 0.075;
@@ -197,7 +221,6 @@ void main() {
   palette = mix(palette, uColorC, smoothstep(0.62, 0.94, field));
 
   // Entrada inicial: el patrón aparece de arriba hacia abajo.
-  float distanceFromTop = 1.0 - vUv.y;
   float revealMask = 1.0 - smoothstep(uReveal - 0.035, uReveal + 0.035, distanceFromTop);
 
   float ink = lines * (1.0 - uHaloStrength) + halo * uHaloStrength;
@@ -205,19 +228,9 @@ void main() {
   vec3 color = palette * (lines * 0.92 + halo * 0.24);
   color += palette * influence * 0.18;
 
-  // Transición: una mancha orgánica rellena la pantalla con la paleta activa.
-  float coverNoise = fbm(screen * uCoverScale + flow * 0.8 + vec2(0.0, t * 3.0));
-  float coverField = mix(coverNoise, distanceFromTop, uCoverDirection);
-  float threshold = mix(-uCoverEdge, 1.0 + uCoverEdge, uCover);
-  float coverMask = 1.0 - smoothstep(threshold - uCoverEdge, threshold + uCoverEdge, coverField);
-  float rim = (1.0 - smoothstep(0.0, uCoverEdge * 1.5, abs(coverField - threshold)))
-    * step(0.0001, uCover) * step(uCover, 0.9999);
-
-  vec3 coverColor = mix(uColorA, uColorB, smoothstep(0.2, 0.85, field));
-  coverColor = mix(coverColor, uColorC, lines * uCoverLines);
-
+  // La cubierta conserva su paleta y forma aunque cambie la página de fondo.
   vec3 finalColor = mix(color, coverColor, coverMask);
-  finalColor = mix(finalColor, uColorC, rim * uCoverGlow);
+  finalColor = mix(finalColor, uCoverColorC, rim * uCoverGlow);
   float alpha = max(patternAlpha, coverMask);
   alpha = max(alpha, rim * uCoverGlow);
 

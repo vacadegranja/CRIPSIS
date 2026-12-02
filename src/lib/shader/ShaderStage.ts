@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import gsap from "gsap";
+import { animalShaderSettings } from "../../config/animal-shader-settings";
 import fragmentShader from "../../shaders/organic.frag.glsl?raw";
 import defaults from "../../config/shader.config.json";
 
@@ -13,6 +14,7 @@ export interface PageShaderState {
   opacity: number;
   /** Formación de figuras (0–1) calculada desde los detalles del animal. */
   formation: number;
+  settings: ShaderSettings;
 }
 
 const vertexShader = /* glsl */ `
@@ -68,13 +70,18 @@ export function readPageState(body: HTMLElement = document.documentElement): Pag
     variant: Number(body.dataset.shaderVariant ?? 0),
     opacity: Number(body.dataset.shaderOpacity ?? 1),
     formation: readNumber(body.dataset.shaderFormation, defaults.formation.value),
+    settings: animalShaderSettings[body.dataset.animalSlug ?? ""] ?? cloneDefaults(),
   };
 }
 
 export class ShaderStage {
   readonly settings: ShaderSettings;
+  private pageSettings: ShaderSettings = cloneDefaults();
   readonly root: HTMLElement;
   private renderer: THREE.WebGLRenderer;
+  private renderWidth = 0;
+  private renderHeight = 0;
+  private renderPixelRatio = 0;
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private material: THREE.ShaderMaterial;
@@ -126,6 +133,9 @@ export class ShaderStage {
       uColorA: { value: this.target[0].clone() },
       uColorB: { value: this.target[1].clone() },
       uColorC: { value: this.target[2].clone() },
+      uCoverColorA: { value: this.target[0].clone() },
+      uCoverColorB: { value: this.target[1].clone() },
+      uCoverColorC: { value: this.target[2].clone() },
       uVariantA: { value: 0 },
       uVariantB: { value: 0 },
       uVariantMix: { value: 0 },
@@ -178,6 +188,8 @@ export class ShaderStage {
   applyPage(state: PageShaderState, { immediate = false } = {}) {
     const covered = this.isCovered;
     if (covered && this.variantTween?.isActive()) this.variantTween.progress(1);
+    this.pageSettings = structuredClone(state.settings);
+    this.applySettings(this.pageSettings);
     const nextSequence = state.palettes.map(paletteToColors);
     const samePaletteSequence =
       nextSequence.length === this.sequence.length &&
@@ -218,6 +230,11 @@ export class ShaderStage {
     this.updateVariant(false);
   }
 
+  resetPageSettings() {
+    this.applySettings(this.pageSettings);
+    this.refreshOverrideColors();
+  }
+
   /** Revela el patrón de arriba hacia abajo (primera carga). */
   reveal(duration = 2.6) {
     if (this.reducedMotion) {
@@ -233,6 +250,9 @@ export class ShaderStage {
 
   /** Cubre la pantalla con el shader. Resuelve cuando está totalmente cubierta. */
   cover() {
+    this.uniforms.uCoverColorA.value.copy(this.uniforms.uColorA.value);
+    this.uniforms.uCoverColorB.value.copy(this.uniforms.uColorB.value);
+    this.uniforms.uCoverColorC.value.copy(this.uniforms.uColorC.value);
     this.root.classList.add("is-covering");
     this.pageTransitionActive = true;
     const duration = this.reducedMotion ? 0.2 : this.settings.transition.coverDuration;
@@ -287,7 +307,7 @@ export class ShaderStage {
     const start = uniforms.map(({ r, g, b }) => ({ r, g, b }));
     const end = colors.map(({ r, g, b }) => ({ r, g, b }));
     const progress = { value: 0 };
-    const duration = this.reducedMotion ? 0 : Math.max(this.settings.transition.uncoverDuration, 0.8);
+    const duration = this.reducedMotion ? 0 : Math.max(this.settings.transition.uncoverDuration, 0.3);
     this.pagePaletteIsAnimating = true;
 
     this.pagePaletteTween = gsap.to(progress, {
@@ -321,6 +341,22 @@ export class ShaderStage {
     const { formation } = this.settings;
     if (formation.auto) formation.value = this.pageFormation;
     return THREE.MathUtils.clamp(formation.value, 0, 1);
+  }
+
+  private applySettings(settings: ShaderSettings) {
+    Object.assign(this.settings.pattern, settings.pattern);
+    Object.assign(this.settings.pointer, settings.pointer);
+    Object.assign(this.settings.formation, settings.formation);
+    Object.assign(this.settings.color, settings.color);
+    Object.assign(this.settings.transition, settings.transition);
+    Object.assign(this.settings.render, settings.render);
+    this.overrideColors = paletteToColors([
+      this.settings.color.colorA,
+      this.settings.color.colorB,
+      this.settings.color.colorC,
+    ]);
+    this.syncSettings();
+    this.resize();
   }
 
   private desiredVariant() {
@@ -396,19 +432,31 @@ export class ShaderStage {
     u.uPointerRadius.value = pointer.radius;
     u.uPointerStrength.value = pointer.strength;
     u.uFigureScale.value = this.settings.formation.scale;
-    u.uCoverEdge.value = transition.edge;
-    u.uCoverScale.value = transition.noiseScale;
-    u.uCoverDirection.value = transition.direction;
-    u.uCoverGlow.value = transition.glow;
-    u.uCoverLines.value = transition.lineContrast;
+    if (!this.pageTransitionActive) {
+      u.uCoverEdge.value = transition.edge;
+      u.uCoverScale.value = transition.noiseScale;
+      u.uCoverDirection.value = transition.direction;
+      u.uCoverGlow.value = transition.glow;
+      u.uCoverLines.value = transition.lineContrast;
+    }
   }
 
   resize = () => {
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, this.settings.render.maxPixelRatio),
-    );
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, this.settings.render.maxPixelRatio);
+    if (
+      width === this.renderWidth &&
+      height === this.renderHeight &&
+      pixelRatio === this.renderPixelRatio
+    ) {
+      return;
+    }
+
+    this.renderWidth = width;
+    this.renderHeight = height;
+    this.renderPixelRatio = pixelRatio;
+    this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
     this.uniforms.uResolution.value.set(width, height);
   };

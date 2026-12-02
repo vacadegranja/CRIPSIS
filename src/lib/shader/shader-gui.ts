@@ -1,14 +1,14 @@
 import type { GUI } from "dat.gui";
-import { cloneDefaults, type ShaderSettings, type ShaderStage } from "./ShaderStage";
+import type { ShaderSettings, ShaderStage } from "./ShaderStage";
 
 const CONFIG_FILENAME = "shader.config.json";
 
 /**
- * El panel se muestra en desarrollo o añadiendo `?gui` a la URL.
+ * El panel se muestra añadiendo `?gui` a la URL.
  * La tecla "h" lo oculta / muestra (atajo propio de dat.gui).
  */
 export function shouldShowGui() {
-  return import.meta.env.DEV || new URLSearchParams(window.location.search).has("gui");
+  return new URLSearchParams(window.location.search).has("gui");
 }
 
 function filenamePart(value: string) {
@@ -33,16 +33,6 @@ function downloadConfig(settings: ShaderSettings, animalName?: string) {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
-}
-
-function assignDeep(target: Record<string, any>, source: Record<string, any>) {
-  for (const [key, value] of Object.entries(source)) {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      assignDeep(target[key], value);
-    } else {
-      target[key] = value;
-    }
-  }
 }
 
 export async function createShaderGui(stage: ShaderStage, container: HTMLElement) {
@@ -130,9 +120,7 @@ export async function createShaderGui(stage: ShaderStage, container: HTMLElement
     },
     download: () => downloadConfig(s, document.documentElement.dataset.animalName),
     reset: () => {
-      assignDeep(s, cloneDefaults());
-      stage.refreshOverrideColors();
-      stage.resize();
+      stage.resetPageSettings();
       gui.updateDisplay();
     },
   };

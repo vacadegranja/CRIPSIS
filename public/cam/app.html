@@ -30,8 +30,10 @@ button:disabled{opacity:.45;cursor:wait}
 .instructions-dialog li+li{margin-top:9px}
 .instructions-dialog .start-hint{margin:20px 0 0;color:#fff;text-align:center;font-weight:650}
 .help-button{position:fixed;z-index:15;left:18px;bottom:max(54px,calc(env(safe-area-inset-bottom) + 20px));width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;font-weight:700}
-.camera-footer{position:fixed;z-index:15;right:18px;bottom:max(54px,calc(env(safe-area-inset-bottom) + 20px));margin:0}
+.camera-footer{position:fixed;z-index:15;left:50%;top:50%;margin:0;transform:translate(-50%,-50%)}
+.camera-footer.is-active{left:auto;top:auto;right:18px;bottom:max(54px,calc(env(safe-area-inset-bottom) + 20px));transform:none}
 .camera-footer button{width:auto}
+#message{top:calc(50% - 48px)}
 @media(max-width:600px){main{padding:12px}header{align-items:flex-start}}
 </style>
 </head>
@@ -69,6 +71,7 @@ button:disabled{opacity:.45;cursor:wait}
 import {FaceLandmarker,FilesetResolver,HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const canvas=document.querySelector('#view'),ctx=canvas.getContext('2d'),video=document.querySelector('#video');
 const cameraBtn=document.querySelector('#camera');
+const cameraFooter=document.querySelector('.camera-footer');
 const state=document.querySelector('#state'),dot=document.querySelector('#dot'),message=document.querySelector('#message');
 const instructions=document.querySelector('#instructions');
 const helpButton=document.querySelector('#help-button');
@@ -89,10 +92,12 @@ document.addEventListener('click',event=>{
 const SETTINGS={particleDensity:80,particleLimit:38000,particleMinSize:.75,particleSizeRange:1.35,faceScaleX:1.75,faceScaleY:1.75,explosionScaleX:3.8,explosionScaleY:3.2};
 let landmarker=null,handLandmarker=null,stream=null,particles=[],face=null,exploding=false,imageTarget=null,lastVideoTime=-1,raf=0,mouse={x:-9999,y:-9999},imagePixels={};
 const sample=document.createElement('canvas'),sctx=sample.getContext('2d',{willReadFrequently:true});
+const assetBase=new URLSearchParams(location.search).get('base')||'/';
+const imageUrl=name=>new URL(`${assetBase}img/${name}`,location.origin).href;
 const IMAGE_SOURCES={
- cebra:'../../img/cebra_pat.jpg',
- jaguar:'../../img/jaguar_pat.jpg',
- pez:'../../img/fish_sca.jpg'
+ cebra:imageUrl('cebra_pat.jpg'),
+ jaguar:imageUrl('jaguar_pat.jpg'),
+ pez:imageUrl('fish_sca.jpg')
 };
 function loadImagePixels(src){
  return new Promise((resolve,reject)=>{
@@ -172,10 +177,10 @@ async function start(){
   landmarker=await FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:1});
   handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
-  video.srcObject=stream;await video.play();message.style.display='none';cameraBtn.textContent='Apagar cámara';cameraBtn.disabled=false;setStatus(true,'Cámara activa');loop();
- }catch(e){console.error(e);state.textContent='No se pudo iniciar';cameraBtn.disabled=false;cameraBtn.textContent='Reintentar';message.style.display='block';message.innerHTML='<strong>No se pudo iniciar</strong>Comprueba los permisos de cámara, la conexión y que las imágenes de img estén disponibles.'}
+  video.srcObject=stream;await video.play();message.style.display='none';cameraBtn.textContent='Apagar cámara';cameraBtn.disabled=false;cameraFooter.classList.add('is-active');setStatus(true,'Cámara activa');loop();
+ }catch(e){console.error(e);state.textContent='No se pudo iniciar';cameraBtn.disabled=false;cameraBtn.textContent='Reintentar';cameraFooter.classList.remove('is-active');message.style.display='block';message.innerHTML='<strong>No se pudo iniciar</strong>Comprueba los permisos de cámara, la conexión y que las imágenes de img estén disponibles.'}
 }
-function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cancelAnimationFrame(raf);face=null;exploding=false;imageTarget=null;lastVideoTime=-1;cameraBtn.textContent='Activar cámara';setStatus(false,'Cámara apagada');message.style.display='block';message.textContent='Activa la cámara para empezar.';drawIdle()}
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cancelAnimationFrame(raf);face=null;exploding=false;imageTarget=null;lastVideoTime=-1;cameraBtn.textContent='Activar cámara';cameraFooter.classList.remove('is-active');setStatus(false,'Cámara apagada');message.style.display='block';message.textContent='Activa la cámara para empezar.';drawIdle()}
 cameraBtn.addEventListener('click',()=>stream?stop():start());
 function loop(){
  raf=requestAnimationFrame(loop);

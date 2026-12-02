@@ -60,7 +60,9 @@
   if (root && canvas) {
     const stage = new ShaderStage(root, canvas, cloneDefaults());
     let homeController: HomeTitleController | null = null;
+    let updateGui: (() => void) | null = null;
     let navigating = false;
+    let transitionUncoverStarted = false;
     const pageKind = () => (document.documentElement.dataset.page || "page") as PageKind;
 
     stage.applyPage(readPageState(), { immediate: true });
@@ -68,7 +70,11 @@
 
     if (shouldShowGui()) {
       const container = document.querySelector<HTMLElement>(".shader-gui");
-      if (container && !container.childElementCount) createShaderGui(stage, container);
+      if (container && !container.childElementCount) {
+        createShaderGui(stage, container).then((gui) => {
+          updateGui = () => gui.updateDisplay();
+        });
+      }
     }
 
     /* Hover en botones: [data-shader-hover="#a,#b,#c"] y [data-shader-variant]. */
@@ -97,6 +103,7 @@
     document.addEventListener("astro:before-preparation", (event) => {
       const loader = event.loader;
       navigating = true;
+      transitionUncoverStarted = false;
       event.loader = async () => {
         homeController?.destroy();
         homeController = null;
@@ -106,8 +113,7 @@
         );
         document.documentElement.classList.add("is-leaving-page");
         const outro = pageOutro(pageKind());
-        await outro.then();
-        await stage.cover();
+        await Promise.all([outro.then(), stage.cover()]);
         const result = await pageLoad;
         if (!result.ok) throw result.error;
       };
@@ -118,6 +124,12 @@
     document.addEventListener("astro:after-swap", () => {
       stage.invalidateTokens();
       stage.applyPage(readPageState());
+      updateGui?.();
+      if (stage.isCovered) {
+        stage.transitionPageVariant();
+        transitionUncoverStarted = true;
+        void stage.uncover();
+      }
     });
 
     /* Entrada: descubre el shader y arranca la timeline de la vista. */
@@ -128,16 +140,23 @@
       enteredBodies.add(document.body);
       navigating = false;
       if (hasWelcome()) await runWelcome();
-      // El contenido aparece solo cuando el shader terminó de revelar el fondo.
-      if (stage.isCovered) {
+      const startIntro = () => {
+        const kind = pageKind();
+        if (kind === "home") homeController = homeIntro();
+        else playIntro(kind);
+      };
+
+      if (transitionUncoverStarted) {
+        transitionUncoverStarted = false;
+        startIntro();
+      } else if (stage.isCovered) {
         stage.transitionPageVariant();
+        startIntro();
         await stage.uncover();
       } else {
         await initialReveal;
+        startIntro();
       }
-      const kind = pageKind();
-      if (kind === "home") homeController = homeIntro();
-      else playIntro(kind);
     };
 
     document.addEventListener("astro:page-load", enter);

@@ -7,7 +7,7 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 <BaseLayout title="CAM — CRIPSIS" theme="home-theme" cam>
   <section class="cam-page" aria-label="Experiencia con cámara">
     <iframe
-      src={`${base}cam/app.html`}
+      src={`${base}cam/app.html?base=${encodeURIComponent(base)}`}
       title="Experiencia interactiva de cámara"
       allow="camera; fullscreen"
     ></iframe>

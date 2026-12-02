@@ -28,10 +28,12 @@ const fallbackBackground = animal.element === "agua"
     : "#c4a060";
 const textColor = animal.slug === "mariposa-monarca"
   ? "#000000"
-  : getContrastingTextColor(
-      extractedColors ?? [fallbackBackground],
-      { prioritizeWhite: true },
-    );
+  : animal.slug === "mariposa-hoja-seca"
+    ? "#ffffff"
+    : getContrastingTextColor(
+        extractedColors ?? [fallbackBackground],
+        { prioritizeWhite: true },
+      );
 const splitAdaptations = (value: string) =>
   value
     .toLowerCase()
@@ -60,6 +62,7 @@ const relatedCards = await Promise.all(
   animalColors={extractedColors ?? undefined}
   animalTextColor={textColor}
   animalName={animal.name}
+  animalSlug={animal.slug}
   patternVariant={elementData.patternVariant}
   patternFormation={animal.formation}
   page="animal"

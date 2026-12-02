@@ -24,6 +24,7 @@ interface Props {
   animalColors?: string[];
   animalTextColor?: string;
   animalName?: string;
+  animalSlug?: string;
   /** Tipo de vista: decide la timeline de entrada y los tokens CSS por vista. */
   page?: PageKind;
 }
@@ -41,6 +42,7 @@ const {
   animalColors,
   animalTextColor,
   animalName,
+  animalSlug,
   page = home ? "home" : cam ? "cam" : "page",
 } = Astro.props;
 
@@ -83,6 +85,7 @@ const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
   transition:animate="none"
   data-page={page}
   data-animal-name={animalName}
+  data-animal-slug={animalSlug}
   data-shader-palettes={JSON.stringify(shaderPalettes)}
   data-shader-variant={patternVariant}
   data-shader-formation={patternFormation}

@@ -34,9 +34,9 @@
     "variantOverride": -1
   },
   "transition": {
-    "coverDuration": 0.9,
-    "holdDuration": 0.35,
-    "uncoverDuration": 1.1,
+    "coverDuration": 0.3,
+    "holdDuration": 0,
+    "uncoverDuration": 0.35,
     "edge": 0.08,
     "noiseScale": 2.6,
     "direction": 0.45,

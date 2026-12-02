@@ -108,7 +108,7 @@ export const CONTENT_IN = {
 
 /** Salida genérica de una página antes de navegar. */
 export const PAGE_OUT = {
-  duration: 0.5,
+  duration: 0.25,
   stagger: STAGGER.each * 0.6,
   offsetY: -STAGGER.distance,
   blur: 0,
