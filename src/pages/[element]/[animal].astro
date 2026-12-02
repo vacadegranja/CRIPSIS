@@ -26,7 +26,12 @@ const fallbackBackground = animal.element === "agua"
   : animal.element === "tierra"
     ? "#868c3f"
     : "#c4a060";
-const textColor = getContrastingTextColor(extractedColors ?? [fallbackBackground]);
+const textColor = animal.slug === "mariposa-monarca"
+  ? "#000000"
+  : getContrastingTextColor(
+      extractedColors ?? [fallbackBackground],
+      { prioritizeWhite: true },
+    );
 const splitAdaptations = (value: string) =>
   value
     .toLowerCase()

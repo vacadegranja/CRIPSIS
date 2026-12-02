@@ -57,7 +57,7 @@ function relativeLuminance(hex) {
     .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
 }
 
-export function getContrastingTextColor(colors) {
+export function getContrastingTextColor(colors, { prioritizeWhite = false } = {}) {
   const palette = colors?.filter((color) => relativeLuminance(color) !== null) ?? [];
   if (!palette.length) return "#ffffff";
 
@@ -80,6 +80,9 @@ export function getContrastingTextColor(colors) {
   const maximum = Math.max(...luminances);
   const blackContrast = (minimum + 0.05) / 0.05;
   const whiteContrast = 1.05 / (maximum + 0.05);
+  if (prioritizeWhite) {
+    return whiteContrast < 1.5 && blackContrast >= 4.5 ? "#000000" : "#ffffff";
+  }
   return blackContrast >= whiteContrast ? "#000000" : "#ffffff";
 }
 

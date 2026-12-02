@@ -547,8 +547,9 @@ body.home-page.home-theme .hero-home .letter-title:hover span {
 .home-line h2,
 .home-line h3 {
   margin: 0;
+  font-family: var(--font-family-heading);
   font-size: clamp(1.7rem, 3vw, 3rem);
-  font-weight: 500;
+  font-weight: 900;
 }
 
 .home-line p {
