@@ -48,7 +48,7 @@ const relatedCards = await Promise.all(
         {animal.element}
       </a>
       <LetterTitle text={animal.name.toLowerCase()} />
-      <p class="scientific-name">{animal.scientificName}</p>
+      <p class="scientific-name"><em>{animal.scientificName}</em></p>
       {animal.cover ? (
         <img
           class:list={[
