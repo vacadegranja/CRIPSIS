@@ -2,7 +2,11 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import LetterTitle from "../../components/LetterTitle.astro";
 import { animals, elements } from "../../data/animals.js";
-import { extractAnimalColors } from "../../lib/animal-colors.js";
+import {
+  extractAnimalColors,
+  getAnimalCardTextColor,
+  getContrastingTextColor,
+} from "../../lib/animal-colors.js";
 
 export function getStaticPaths() {
   return animals.map((animal) => ({
@@ -17,6 +21,12 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 const asset = (path: string) => `${base}${path.replace(/^\//, "")}`;
 const extractedColors = await extractAnimalColors(animal.cover);
 const patternColors = extractedColors ?? elementData.patternColors;
+const fallbackBackground = animal.element === "agua"
+  ? "#264e71"
+  : animal.element === "tierra"
+    ? "#868c3f"
+    : "#c4a060";
+const textColor = getContrastingTextColor(extractedColors ?? [fallbackBackground]);
 const splitAdaptations = (value: string) =>
   value
     .toLowerCase()
@@ -26,10 +36,14 @@ const splitAdaptations = (value: string) =>
     .join(" ");
 const relatedAnimals = animals.filter((item) => item.slug !== animal.slug);
 const relatedCards = await Promise.all(
-  relatedAnimals.map(async (item) => ({
-    item,
-    backgroundColor: (await extractAnimalColors(item.cover))?.[0],
-  })),
+  relatedAnimals.map(async (item) => {
+    const backgroundColor = (await extractAnimalColors(item.cover))?.[0];
+    return {
+      item,
+      backgroundColor,
+      textColor: backgroundColor ? getAnimalCardTextColor(backgroundColor) : undefined,
+    };
+  }),
 );
 ---
 
@@ -39,6 +53,7 @@ const relatedCards = await Promise.all(
   theme={elementData.theme}
   patternColors={patternColors}
   animalColors={extractedColors ?? undefined}
+  animalTextColor={textColor}
   patternVariant={elementData.patternVariant}
   patternFormation={animal.formation}
   page="animal"
@@ -104,11 +119,16 @@ const relatedCards = await Promise.all(
       </div>
       <p class="related-status" data-related-status aria-live="polite"></p>
       <div class="animal-grid related-grid" data-related-grid>
-        {relatedCards.map(({ item, backgroundColor }) => (
+        {relatedCards.map(({ item, backgroundColor, textColor }) => (
           <a
             class="animal-card"
             href={`${base}${item.element}/${item.slug}/`}
-            style={backgroundColor ? `--animal-card-color: ${backgroundColor}` : undefined}
+            style={[
+              backgroundColor && `--animal-card-color: ${backgroundColor}`,
+              textColor && `--animal-card-text-color: ${textColor}`,
+            ]
+              .filter(Boolean)
+              .join(";") || undefined}
             data-related-card
             data-element={item.element}
             data-adaptations={splitAdaptations(item.adaptation)}

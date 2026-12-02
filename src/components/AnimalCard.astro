@@ -5,15 +5,21 @@ interface Props {
   image: string | null;
   alt: string;
   backgroundColor?: string;
+  textColor?: string;
 }
 
-const { href, name, image, alt, backgroundColor } = Astro.props;
+const { href, name, image, alt, backgroundColor, textColor } = Astro.props;
 ---
 
 <a
   class="animal-card"
   href={href}
-  style={backgroundColor ? `--animal-card-color: ${backgroundColor}` : undefined}
+  style={[
+    backgroundColor && `--animal-card-color: ${backgroundColor}`,
+    textColor && `--animal-card-text-color: ${textColor}`,
+  ]
+    .filter(Boolean)
+    .join(";") || undefined}
 >
   {image ? <img src={image} alt={alt} loading="lazy" /> : <div class="animal-image-missing" aria-label="Imagen no disponible">Imagen no disponible</div>}
   <h2>{name}</h2>

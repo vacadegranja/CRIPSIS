@@ -595,6 +595,7 @@ body.home-page.home-theme .home-line-agua:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 1rem;
   background: rgba(0, 0, 0, 0.32);
+  color: var(--animal-card-text-color, #ffffff);
   text-decoration: none;
   backdrop-filter: blur(12px);
   transition: transform 250ms ease, background-color 250ms ease;
@@ -776,7 +777,7 @@ body.home-page.home-theme .home-line-agua:focus-visible {
   border: 1px solid currentColor;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.3);
-  color: inherit;
+  color: #ffffff;
   font: inherit;
   cursor: pointer;
   opacity: 0.25;
@@ -790,8 +791,8 @@ body.home-page.home-theme .home-line-agua:focus-visible {
 .related-modes button:hover,
 .related-modes button:focus-visible,
 .related-modes button[aria-pressed="true"] {
-  background: var(--color-text);
-  color: var(--color-background);
+  background: #ffffff;
+  color: #000000;
   opacity: 1;
   transform: translateY(-0.2rem);
 }

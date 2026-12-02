@@ -16,14 +16,78 @@ const subjectPalettes = new Map([
   ["vespula_vulgaris.jpg", ["#695117", "#75602b", "#6b613e"]],
 ]);
 
+function parseHexChannels(hex) {
+  const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex);
+  return match ? match.slice(1).map((channel) => Number.parseInt(channel, 16)) : null;
+}
+
 function muteColor(hex, amount = 0.14) {
-  const channels = hex.match(/[a-f\d]{2}/gi)?.map((channel) => Number.parseInt(channel, 16));
-  if (!channels || channels.length !== 3) return hex;
+  const channels = parseHexChannels(hex);
+  if (!channels) return hex;
 
   const muted = channels.map((channel, index) =>
     Math.round(channel * (1 - amount) + [39, 71, 75][index] * amount),
   );
   return `#${muted.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function mixColors(first, second, firstWeight) {
+  const firstChannels = parseHexChannels(first);
+  const secondChannels = parseHexChannels(second);
+  if (!firstChannels || !secondChannels) return first;
+
+  return `#${firstChannels
+    .map((channel, index) =>
+      Math.round(channel * firstWeight + secondChannels[index] * (1 - firstWeight))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+function relativeLuminance(hex) {
+  const channels = parseHexChannels(hex);
+  if (!channels) return null;
+
+  return channels
+    .map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    })
+    .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+}
+
+export function getContrastingTextColor(colors) {
+  const palette = colors?.filter((color) => relativeLuminance(color) !== null) ?? [];
+  if (!palette.length) return "#ffffff";
+
+  const stops = palette.length >= 3
+    ? [
+        mixColors(palette[0], palette[1], 0.82),
+        mixColors(palette[1], palette[2], 0.68),
+        palette[2],
+      ]
+    : palette;
+  const samples = stops.flatMap((stop, index) =>
+    index < stops.length - 1
+      ? Array.from({ length: 11 }, (_, sample) =>
+          mixColors(stop, stops[index + 1], 1 - sample / 10),
+        )
+      : [stop],
+  );
+  const luminances = samples.map(relativeLuminance).filter((value) => value !== null);
+  const minimum = Math.min(...luminances);
+  const maximum = Math.max(...luminances);
+  const blackContrast = (minimum + 0.05) / 0.05;
+  const whiteContrast = 1.05 / (maximum + 0.05);
+  return blackContrast >= whiteContrast ? "#000000" : "#ffffff";
+}
+
+export function getAnimalCardTextColor(color) {
+  return getContrastingTextColor([
+    mixColors(color, "#111111", 0.4),
+    mixColors(color, "#111111", 0.48),
+  ]);
 }
 
 export async function extractAnimalColors(cover) {

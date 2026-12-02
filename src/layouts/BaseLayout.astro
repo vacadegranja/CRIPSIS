@@ -22,6 +22,7 @@ interface Props {
   /** Formación de figuras del patrón (0–1). Por defecto, la media de todos los animales. */
   patternFormation?: number;
   animalColors?: string[];
+  animalTextColor?: string;
   /** Tipo de vista: decide la timeline de entrada y los tokens CSS por vista. */
   page?: PageKind;
 }
@@ -37,14 +38,20 @@ const {
   patternVariant = 0,
   patternFormation = averageFormation(animals),
   animalColors,
+  animalTextColor,
   page = home ? "home" : cam ? "cam" : "page",
 } = Astro.props;
 
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 const faviconAsset = `${base}img/c_logo.svg`;
-const animalStyle = animalColors && animalColors.length >= 3
-  ? `--animal-color-a:${animalColors[0]};--animal-color-b:${animalColors[1]};--animal-color-c:${animalColors[2]};--page-background:linear-gradient(135deg,color-mix(in srgb,${animalColors[0]} 82%,${animalColors[1]} 18%),color-mix(in srgb,${animalColors[1]} 68%,${animalColors[2]} 32%),${animalColors[2]})`
-  : undefined;
+const animalStyle = [
+  animalColors && animalColors.length >= 3
+    ? `--animal-color-a:${animalColors[0]};--animal-color-b:${animalColors[1]};--animal-color-c:${animalColors[2]};--page-background:linear-gradient(135deg,color-mix(in srgb,${animalColors[0]} 82%,${animalColors[1]} 18%),color-mix(in srgb,${animalColors[1]} 68%,${animalColors[2]} 32%),${animalColors[2]})`
+    : "",
+  animalTextColor ? `--color-text:${animalTextColor}` : "",
+]
+  .filter(Boolean)
+  .join(";") || undefined;
 
 // Paletas para el shader persistente y los tokens CSS (--page-a/b/c).
 const defaultPalettes = [
