@@ -11,14 +11,24 @@ export function shouldShowGui() {
   return import.meta.env.DEV || new URLSearchParams(window.location.search).has("gui");
 }
 
-function downloadConfig(settings: ShaderSettings) {
+function filenamePart(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function downloadConfig(settings: ShaderSettings, animalName?: string) {
   const blob = new Blob([`${JSON.stringify(settings, null, 2)}\n`], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = CONFIG_FILENAME;
+  const animalPart = animalName ? filenamePart(animalName) : "";
+  link.download = animalPart ? `shader.config.${animalPart}.json` : CONFIG_FILENAME;
   document.body.append(link);
   link.click();
   link.remove();
@@ -118,7 +128,7 @@ export async function createShaderGui(stage: ShaderStage, container: HTMLElement
       await stage.cover();
       await stage.uncover();
     },
-    download: () => downloadConfig(s),
+    download: () => downloadConfig(s, document.documentElement.dataset.animalName),
     reset: () => {
       assignDeep(s, cloneDefaults());
       stage.refreshOverrideColors();

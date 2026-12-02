@@ -23,6 +23,7 @@ interface Props {
   patternFormation?: number;
   animalColors?: string[];
   animalTextColor?: string;
+  animalName?: string;
   /** Tipo de vista: decide la timeline de entrada y los tokens CSS por vista. */
   page?: PageKind;
 }
@@ -39,6 +40,7 @@ const {
   patternFormation = averageFormation(animals),
   animalColors,
   animalTextColor,
+  animalName,
   page = home ? "home" : cam ? "cam" : "page",
 } = Astro.props;
 
@@ -80,6 +82,7 @@ const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
   class="motion-pending"
   transition:animate="none"
   data-page={page}
+  data-animal-name={animalName}
   data-shader-palettes={JSON.stringify(shaderPalettes)}
   data-shader-variant={patternVariant}
   data-shader-formation={patternFormation}
