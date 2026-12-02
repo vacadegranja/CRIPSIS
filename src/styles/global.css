@@ -664,7 +664,17 @@ body.home-page.home-theme .home-line-agua:focus-visible {
 .animal-hero {
   min-height: calc(100vh - 3.5rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
+}
+
+.animal-hero .letter-title {
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-animal-slug="esfinge-colibri"] .animal-hero .letter-title {
+  font-size: clamp(2rem, 9.5vw, 9rem);
 }
 
 .element-label {

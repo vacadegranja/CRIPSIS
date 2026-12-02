@@ -17,6 +17,7 @@ export function getStaticPaths() {
 
 const { animal } = Astro.props;
 const elementData = elements[animal.element as keyof typeof elements];
+const titleText = animal.name.toLowerCase().replace(" de alas ", " de\u00a0alas ");
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 const asset = (path: string) => `${base}${path.replace(/^\//, "")}`;
 const extractedColors = await extractAnimalColors(animal.cover);
@@ -28,7 +29,7 @@ const fallbackBackground = animal.element === "agua"
     : "#c4a060";
 const textColor = animal.slug === "mariposa-monarca"
   ? "#000000"
-  : animal.slug === "mariposa-hoja-seca"
+  : animal.slug === "mariposa-hoja-seca" || animal.slug === "abejorro-cuco"
     ? "#ffffff"
     : getContrastingTextColor(
         extractedColors ?? [fallbackBackground],
@@ -72,7 +73,7 @@ const relatedCards = await Promise.all(
       <a class="element-label" href={`${base}${animal.element}/`}>
         {animal.element}
       </a>
-      <LetterTitle text={animal.name.toLowerCase()} />
+      <LetterTitle text={titleText} />
       <p class="scientific-name"><em>{animal.scientificName}</em></p>
       {animal.cover ? (
         <img
