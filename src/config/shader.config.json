@@ -17,6 +17,12 @@
     "follow": 0.13,
     "fade": 0.09
   },
+  "formation": {
+    "auto": true,
+    "value": 0.45,
+    "scale": 1,
+    "ease": 2.5
+  },
   "color": {
     "cycleDuration": 2.4,
     "colorEase": 4,

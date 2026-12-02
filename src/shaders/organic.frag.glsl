@@ -26,6 +26,11 @@ uniform float uHaloStrength;
 uniform float uPointerRadius;
 uniform float uPointerStrength;
 
+// Formación de figuras (0–1), derivada de los detalles de cada animal:
+// 0 = trazo continuo que se disuelve (camuflaje), 1 = figuras cerradas y nítidas (aposematismo).
+uniform float uFormation;
+uniform float uFigureScale;
+
 // Transición entre páginas: 0 = sin cubrir, 1 = pantalla cubierta.
 uniform float uCover;
 uniform float uCoverEdge;
@@ -60,6 +65,30 @@ float fbm(vec2 p) {
     amplitude *= 0.5;
   }
   return value;
+}
+
+// Celdas de Voronoi con centros que derivan lentamente. Devuelve (F1, F2):
+// distancia al centro más cercano y al segundo más cercano.
+vec2 figureCells(vec2 p, float t) {
+  vec2 cell = floor(p);
+  vec2 local = fract(p);
+  float f1 = 8.0;
+  float f2 = 8.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 offset = vec2(float(x), float(y));
+      vec2 seed = vec2(hash(cell + offset), hash(cell + offset + 19.19));
+      vec2 center = offset + 0.5 + 0.32 * sin(t * 0.8 + 6.2831 * seed);
+      float d = length(center - local);
+      if (d < f1) {
+        f2 = f1;
+        f1 = d;
+      } else if (d < f2) {
+        f2 = d;
+      }
+    }
+  }
+  return vec2(f1, f2);
 }
 
 // Devuelve (lines, halo) para una variante: 0 agua, 1 aire, 2 tierra, 3 diagonal.
@@ -124,6 +153,15 @@ void main() {
   field += 0.11 * sin(fieldUv.x * 2.1 + sin(fieldUv.y * 1.7 + t));
   field += 0.07 * sin(fieldUv.y * 2.4 - fieldUv.x * 1.3);
 
+  // Formación de figuras: el campo se curva alrededor de centros de Voronoi,
+  // de modo que las bandas se cierran en anillos concéntricos.
+  float formation = clamp(uFormation, 0.0, 1.0);
+  float formationCurve = smoothstep(0.0, 1.0, formation);
+  vec2 figureUv = fieldUv * 0.8 * uFigureScale + (flow - 0.5) * mix(1.4, 0.3, formation);
+  vec2 cells = figureCells(figureUv, t);
+  float figureDistance = cells.x;
+  field = mix(field, figureDistance * 1.15 + field * 0.2, formationCurve * 0.8);
+
   float bands = abs(fract(field * uBandFrequency) - 0.5);
   float baseLines = 1.0 - smoothstep(uLineWidth, uLineWidth + uLineSoftness, bands);
   float baseHalo = exp(-bands * 17.0);
@@ -136,6 +174,23 @@ void main() {
   }
   float lines = pattern.x;
   float halo = pattern.y;
+
+  // El trazo queda recortado dentro de cada figura; al subir la formación el
+  // radio se reduce, el borde se afila y aparecen contorno y núcleo.
+  float figureRadius = mix(1.15, 0.36, formationCurve);
+  float figureSoftness = mix(0.3, 0.025, formation);
+  float figureMask = 1.0 - smoothstep(figureRadius - figureSoftness, figureRadius + figureSoftness, figureDistance);
+  float outlineWidth = uLineWidth * 0.5;
+  float figureOutline = (1.0 - smoothstep(outlineWidth, outlineWidth + uLineSoftness * 0.35, abs(figureDistance - figureRadius)))
+    * smoothstep(0.45, 0.85, formation);
+  float figureCore = (1.0 - smoothstep(figureRadius * 0.3, figureRadius * 0.3 + 0.02, figureDistance))
+    * smoothstep(0.6, 1.0, formation);
+  // El espacio entre figuras (borde de Voronoi) se vacía para separarlas.
+  float figureGap = smoothstep(0.0, 0.12, cells.y - cells.x);
+  figureMask *= mix(1.0, figureGap, formation);
+
+  lines = max(lines * figureMask, max(figureOutline, figureCore * 0.9));
+  halo = halo * figureMask + figureOutline * 0.15;
 
   float paletteMix = smoothstep(0.16, 0.82, field);
   vec3 palette = mix(uColorA, uColorB, paletteMix);

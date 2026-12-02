@@ -1,4 +1,5 @@
 import catalogSource from "../../info.md?raw";
+import { animalFormation } from "../lib/animal-formation.js";
 
 export const elements = {
   aire: {
@@ -135,7 +136,8 @@ function parseCatalog(source) {
         family: metadata.family,
       };
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((animal) => ({ ...animal, formation: animalFormation(animal) }));
 }
 
 /**
@@ -155,6 +157,7 @@ function parseCatalog(source) {
  * @property {string} adaptation
  * @property {string} group
  * @property {string} family
+ * @property {number} formation Formación de figuras del patrón (0–1), derivada de los detalles.
  */
 /** @type {Animal[]} */
 export const animals = parseCatalog(catalogSource);

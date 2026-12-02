@@ -11,6 +11,8 @@ export interface PageShaderState {
   palettes: Palette[];
   variant: number;
   opacity: number;
+  /** Formación de figuras (0–1) calculada desde los detalles del animal. */
+  formation: number;
 }
 
 const vertexShader = /* glsl */ `
@@ -47,6 +49,11 @@ function paletteToColors(palette: Palette) {
   ];
 }
 
+function readNumber(value: string | undefined, fallback: number) {
+  const parsed = Number(value);
+  return value === undefined || value === "" || !Number.isFinite(parsed) ? fallback : parsed;
+}
+
 /** Lee la configuración del shader declarada por la página actual. */
 export function readPageState(body: HTMLElement = document.documentElement): PageShaderState {
   let palettes: Palette[] = [FALLBACK_PALETTE];
@@ -60,6 +67,7 @@ export function readPageState(body: HTMLElement = document.documentElement): Pag
     palettes,
     variant: Number(body.dataset.shaderVariant ?? 0),
     opacity: Number(body.dataset.shaderOpacity ?? 1),
+    formation: readNumber(body.dataset.shaderFormation, defaults.formation.value),
   };
 }
 
@@ -77,6 +85,7 @@ export class ShaderStage {
   private hoverPalette: [THREE.Color, THREE.Color, THREE.Color] | null = null;
   private hoverVariant: number | null = null;
   private pageVariant = 0;
+  private pageFormation: number = defaults.formation.value;
   private targetOpacity = 1;
   private target = paletteToColors(FALLBACK_PALETTE);
   private overrideColors = paletteToColors(FALLBACK_PALETTE);
@@ -130,6 +139,8 @@ export class ShaderStage {
       uHaloStrength: { value: s.pattern.haloStrength },
       uPointerRadius: { value: s.pointer.radius },
       uPointerStrength: { value: s.pointer.strength },
+      uFormation: { value: s.formation.value },
+      uFigureScale: { value: s.formation.scale },
       uCover: { value: 0 },
       uCoverEdge: { value: s.transition.edge },
       uCoverScale: { value: s.transition.noiseScale },
@@ -175,6 +186,7 @@ export class ShaderStage {
       );
     this.sequence = nextSequence;
     this.pageVariant = state.variant;
+    this.pageFormation = state.formation;
     this.targetOpacity = state.opacity;
     this.hoverPalette = null;
     this.hoverVariant = null;
@@ -185,6 +197,7 @@ export class ShaderStage {
       this.uniforms.uColorB.value.copy(this.target[1]);
       this.uniforms.uColorC.value.copy(this.target[2]);
       this.uniforms.uOpacity.value = state.opacity;
+      this.uniforms.uFormation.value = this.targetFormation();
     } else if (this.isCovered && !samePaletteSequence) {
       this.computeTarget();
       this.transitionPagePalette(this.target);
@@ -303,6 +316,13 @@ export class ShaderStage {
   /* Internos                                                             */
   /* ------------------------------------------------------------------ */
 
+  /** Con `auto` sigue al animal de la página; si no, el valor manual del panel. */
+  private targetFormation() {
+    const { formation } = this.settings;
+    if (formation.auto) formation.value = this.pageFormation;
+    return THREE.MathUtils.clamp(formation.value, 0, 1);
+  }
+
   private desiredVariant() {
     const { variantOverride } = this.settings.color;
     if (variantOverride >= 0) return variantOverride;
@@ -375,6 +395,7 @@ export class ShaderStage {
     u.uHaloStrength.value = pattern.haloStrength;
     u.uPointerRadius.value = pointer.radius;
     u.uPointerStrength.value = pointer.strength;
+    u.uFigureScale.value = this.settings.formation.scale;
     u.uCoverEdge.value = transition.edge;
     u.uCoverScale.value = transition.noiseScale;
     u.uCoverDirection.value = transition.direction;
@@ -435,6 +456,8 @@ export class ShaderStage {
       u.uColorC.value.lerp(this.target[2], colorAmount);
     }
     u.uOpacity.value += (this.targetOpacity - u.uOpacity.value) * colorAmount;
+    const formationAmount = this.reducedMotion ? 1 : 1 - Math.exp(-dt * s.formation.ease);
+    u.uFormation.value += (this.targetFormation() - u.uFormation.value) * formationAmount;
 
     u.uTime.value = this.time;
     if (!this.pageTransitionActive) {

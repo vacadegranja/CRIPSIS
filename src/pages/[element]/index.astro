@@ -4,6 +4,7 @@ import LetterTitle from "../../components/LetterTitle.astro";
 import AnimalCard from "../../components/AnimalCard.astro";
 import { elements, animalsByElement } from "../../data/animals.js";
 import { extractAnimalColors } from "../../lib/animal-colors.js";
+import { averageFormation } from "../../lib/animal-formation.js";
 
 export function getStaticPaths() {
   return Object.entries(elements).map(([element, elementData]) => ({
@@ -31,6 +32,7 @@ const cards = await Promise.all(
   theme={elementData.theme}
   patternColors={elementData.patternColors}
   patternVariant={elementData.patternVariant}
+  patternFormation={averageFormation(animals)}
   page="element"
 >
   <section class="organic-section organic-section--element" data-pattern-section>

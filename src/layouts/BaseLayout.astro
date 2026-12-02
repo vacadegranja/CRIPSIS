@@ -3,7 +3,8 @@ import { ClientRouter } from "astro:transitions";
 import Logo from "../components/Logo.astro";
 import ShaderStage from "../components/ShaderStage.astro";
 import Welcome from "../components/Welcome.astro";
-import { elements } from "../data/animals.js";
+import { animals, elements } from "../data/animals.js";
+import { averageFormation } from "../lib/animal-formation.js";
 import "../styles/global.css";
 import "../styles/tokens.css";
 
@@ -18,6 +19,8 @@ interface Props {
   patternColors?: string[];
   patternPalettes?: string[][];
   patternVariant?: number;
+  /** Formación de figuras del patrón (0–1). Por defecto, la media de todos los animales. */
+  patternFormation?: number;
   animalColors?: string[];
   /** Tipo de vista: decide la timeline de entrada y los tokens CSS por vista. */
   page?: PageKind;
@@ -32,6 +35,7 @@ const {
   patternColors,
   patternPalettes,
   patternVariant = 0,
+  patternFormation = averageFormation(animals),
   animalColors,
   page = home ? "home" : cam ? "cam" : "page",
 } = Astro.props;
@@ -71,6 +75,7 @@ const elementLinks = (["aire", "tierra", "agua"] as const).map((key) => ({
   data-page={page}
   data-shader-palettes={JSON.stringify(shaderPalettes)}
   data-shader-variant={patternVariant}
+  data-shader-formation={patternFormation}
   data-shader-opacity={cam ? 0 : 1}
   data-favicon-color={faviconColor}
   style={rootStyle}
